@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Flatulence Button — DEMO — by AARPOTECH</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #17130e;
+    color: #f3e9d2;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+    user-select: none; -webkit-user-select: none;
+  }
+  h1 { font-size: 1.5rem; letter-spacing: .12em; margin-bottom: 6px; }
+  .sub { font-style: italic; opacity: .75; margin-bottom: 40px; font-size: .95rem; }
+  #btn {
+    width: 240px; height: 240px; border-radius: 50%;
+    border: 6px solid #7a1f1f;
+    background: radial-gradient(circle at 35% 30%, #e05545, #a52a1e 60%, #7c1d12);
+    color: #fff; font-family: inherit;
+    font-size: 1.35rem; font-weight: bold; letter-spacing: .08em;
+    cursor: pointer;
+    box-shadow: 0 12px 0 #571209, 0 20px 34px rgba(0,0,0,.55);
+    transition: transform .05s, box-shadow .05s;
+    touch-action: manipulation;
+  }
+  #btn:active, #btn.pressed {
+    transform: translateY(9px);
+    box-shadow: 0 3px 0 #571209, 0 8px 16px rgba(0,0,0,.55);
+  }
+  #count { margin-top: 36px; font-size: 1.05rem; opacity: .9; min-height: 1.4em; }
+  #last { margin-top: 6px; font-style: italic; opacity: .65; font-size: .95rem; min-height: 1.3em; }
+  footer { margin-top: 44px; font-size: .8rem; letter-spacing: .2em; opacity: .5; }
+</style>
+</head>
+<body>
+  <h1>THE FLATULENCE BUTTON</h1>
+  <div class="sub">Push the button. You know what happens.<br>DEMO: free for 7 days from your first push — then it uninstalls itself and stops. The full version is $1 and never expires.</div><div id="days" style="margin-bottom:26px;font-style:italic;opacity:.75;"></div>
+  <button id="btn" aria-label="Push for flatulence">PUSH</button>
+  <div id="count"></div>
+  <div id="last"></div>
+  <footer>AARPOTECH</footer>
+
+<script>
+(function () {
+  var ctx = null, count = 0;
+  var names = [
+    "The Classic", "The Squeaker", "The Long Haul", "The Machine Gun",
+    "The Wet One", "The Trumpet", "The Little Toot", "The Grand Finale"
+  ];
+  var lastName = "";
+
+  function ac() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  // One synthesized fart: a pitch-falling buzz with a fluttering
+  // amplitude (the flutter is what sells it), plus a breath of noise.
+  function fart() {
+    var a = ac(), t = a.currentTime;
+    var kind = Math.floor(Math.random() * 4);
+    var dur = [0.45, 0.28, 1.15, 0.7][kind] * (0.85 + Math.random() * 0.4);
+    var f0  = [150, 220, 110, 170][kind] * (0.9 + Math.random() * 0.25);
+    var f1  = [45, 90, 38, 55][kind];
+    var flutter = [26, 38, 19, 30][kind];
+
+    var osc = a.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + dur);
+
+    var lp = a.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(900, t);
+    lp.frequency.exponentialRampToValueAtTime(220, t + dur);
+    lp.Q.value = 2;
+
+    var g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+    if (kind === 1) { // machine-gun: chop it into bursts
+      var step = 0.07;
+      for (var s = t + 0.05; s < t + dur - 0.05; s += step) {
+        g.gain.setValueAtTime(0.5, s);
+        g.gain.exponentialRampToValueAtTime(0.08, s + step * 0.55);
+      }
+    }
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    var lfo = a.createOscillator();
+    lfo.frequency.value = flutter;
+    var lfoG = a.createGain(); lfoG.gain.value = 0.22;
+    lfo.connect(lfoG); lfoG.connect(g.gain);
+
+    // breath of noise underneath
+    var nb = a.createBuffer(1, a.sampleRate * dur, a.sampleRate);
+    var d = nb.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    var ns = a.createBufferSource(); ns.buffer = nb;
+    var nf = a.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.value = 500; nf.Q.value = 0.8;
+    var ng = a.createGain(); ng.gain.value = 0.12;
+    ns.connect(nf); nf.connect(ng); ng.connect(a.destination);
+
+    osc.connect(lp); lp.connect(g); g.connect(a.destination);
+    osc.start(t); lfo.start(t); ns.start(t);
+    osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+
+    var name;
+    do { name = names[Math.floor(Math.random() * names.length)]; } while (name === lastName);
+    lastName = name;
+    return name;
+  }
+
+  var KEY = "flatulence_demo_first_run";
+  var SEVEN = 7 * 24 * 60 * 60 * 1000;
+  var first = parseInt(localStorage.getItem(KEY) || "0", 10);
+  var daysEl = document.getElementById("days");
+  function expired() { return first && (Date.now() - first > SEVEN); }
+  function showDays() {
+    if (!first) { daysEl.textContent = "Your 7 days start at your first push."; return; }
+    var left = Math.ceil((first + SEVEN - Date.now()) / (24 * 60 * 60 * 1000));
+    daysEl.textContent = expired() ? "" : ("Demo: " + left + (left === 1 ? " day" : " days") + " left of 7.");
+  }
+  showDays();
+  var btn = document.getElementById("btn");
+  var countEl = document.getElementById("count");
+  var lastEl = document.getElementById("last");
+  function push() {
+    if (!first) { first = Date.now(); localStorage.setItem(KEY, String(first)); showDays(); }
+    if (expired()) {
+      localStorage.removeItem(KEY);
+      countEl.textContent = "The demo's 7 days are up — it has uninstalled itself.";
+      lastEl.textContent = "The full version is $1 and never expires.";
+      btn.disabled = true; btn.style.opacity = ".45"; btn.textContent = "GONE";
+      return;
+    }
+    var name = fart();
+    count++;
+    countEl.textContent = count === 1 ? "1 rip. No regrets." : count + " rips and counting.";
+    lastEl.textContent = "That one was: " + name + ".";
+    btn.classList.add("pressed");
+    setTimeout(function () { btn.classList.remove("pressed"); }, 120);
+  }
+  btn.addEventListener("click", push);
+  btn.addEventListener("touchstart", function (e) { e.preventDefault(); push(); }, { passive: false });
+})();
+</script>
+</body>
+</html>

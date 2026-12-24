@@ -1,0 +1,21 @@
+CREDITS — THE FLATULENCE BUTTON
+Every person and project whose work helped build her, named with
+what they gave and under what license. Nobody's work rides in her
+unnamed. (The Captain's acknowledgment law, Dec 23, 2026.)
+
+UPDATE +0.1 — NOTES & CREDITS UPDATE, December 23, 2026: her papers record this as the +0.1 Notes & Credits Update (no version number stood on her papers to bump).
+
+THE MAKERS
+  Captain Rick of AARPOTECH — design, direction, and the word on
+  every build. Sunny at the desk — build and papers. AARPOTECH's own
+  code rides under the license in this folder.
+
+BORROWINGS
+  None — eight rips in rotation, all the house's own mischief.
+
+LANGUAGES & PLATFORMS — THANKED BY NAME
+  The web platform — HTML, CSS, and JavaScript, the open standards
+  kept by the W3C and the WHATWG. Her face is written in them.
+
+THE HOUSE'S OWN WORK
+  The fleet's smallest program and its loudest: one button, unlimited pushes.
